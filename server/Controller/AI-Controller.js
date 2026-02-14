@@ -26,7 +26,7 @@ export const generateArticle = async (req, res) => {
     }
 
     const response = await AI.chat.completions.create({
-      model: "gemini-2.0-flash",
+      model: "gemini-2.5-flash-lite",
       messages: [
         {
           role: "user",
@@ -36,6 +36,8 @@ export const generateArticle = async (req, res) => {
       temperature: 0.7,
       max_tokens: length,
     });
+
+    console.log("Res-> ", response);
 
     const content = response.choices[0].message.content;
     await Creation_model.create({
@@ -57,6 +59,8 @@ export const generateArticle = async (req, res) => {
       content,
     });
   } catch (error) {
+    console.log(error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
@@ -79,7 +83,7 @@ export const generateBlogTitle = async (req, res) => {
     }
 
     const response = await AI.chat.completions.create({
-      model: "gemini-2.0-flash",
+      model: "gemini-2.5-flash-lite",
       messages: [
         {
           role: "user",
@@ -87,7 +91,7 @@ export const generateBlogTitle = async (req, res) => {
         },
       ],
       temperature: 0.7,
-      max_tokens: 100,
+      max_tokens: 500,
     });
 
     const content = response.choices[0].message.content;
