@@ -1,8 +1,5 @@
-import { useAuth } from "@clerk/clerk-react";
 import { Hash } from "lucide-react";
 import { useState } from "react";
-import { toast } from "react-hot-toast";
-import api from "../../api/axios";
 import {
   ChipGroup,
   CopyButton,
@@ -14,7 +11,7 @@ import {
   TextInput,
   ToolPage,
 } from "../Components/App/ui";
-import { errorMessage } from "../Components/App/errorMessage";
+import { useStreamedText } from "../Components/App/useStreamedText";
 
 const blogCategories = [
   "General",
@@ -30,27 +27,11 @@ const blogCategories = [
 const BlogTitles = () => {
   const [selectedCategory, setSelectedCategory] = useState(blogCategories[0]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [content, setContent] = useState("");
-  const { getToken } = useAuth();
+  const { content, loading, run } = useStreamedText("/api/ai/generate-blog-title");
 
-  const onSubmitHandler = async (e) => {
+  const onSubmitHandler = (e) => {
     e.preventDefault();
-    try {
-      setLoading(true);
-      const prompt = `Generate a blog title for the keyword ${input} in the category ${selectedCategory}`;
-      const { data } = await api.post(
-        `/api/ai/generate-blog-title`,
-        { prompt },
-        { headers: { Authorization: `Bearer ${await getToken()}` } }
-      );
-      if (data.success) setContent(data.content);
-      else toast.error(data.message);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
+    run({ prompt: `Generate a blog title for the keyword ${input} in the category ${selectedCategory}` });
   };
 
   return (
@@ -89,7 +70,7 @@ const BlogTitles = () => {
         empty="Enter a keyword and press Generate titles. Your options appear here."
         actions={<CopyButton text={content} />}
       >
-        <Prose>{content}</Prose>
+        <Prose follow={loading}>{content}</Prose>
       </OutputPanel>
     </ToolPage>
   );

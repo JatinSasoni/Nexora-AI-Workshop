@@ -1,8 +1,6 @@
 import { FileText } from "lucide-react";
 import { useState } from "react";
-import api from "../../api/axios";
 import toast from "react-hot-toast";
-import { useAuth } from "@clerk/clerk-react";
 import {
   CopyButton,
   FileDrop,
@@ -13,15 +11,13 @@ import {
   SubmitButton,
   ToolPage,
 } from "../Components/App/ui";
-import { errorMessage } from "../Components/App/errorMessage";
+import { useStreamedText } from "../Components/App/useStreamedText";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 const ReviewResume = () => {
   const [input, setInput] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [content, setContent] = useState("");
-  const { getToken } = useAuth();
+  const { content, loading, run } = useStreamedText("/api/ai/resume-review");
 
   const pickFile = (file) => {
     if (file.type !== "application/pdf") return toast.error("Upload a PDF file.");
@@ -29,23 +25,12 @@ const ReviewResume = () => {
     setInput(file);
   };
 
-  const onSubmitHandler = async (e) => {
+  const onSubmitHandler = (e) => {
     e.preventDefault();
     if (!input) return toast.error("Choose your resume first.");
-    try {
-      setLoading(true);
-      const formData = new FormData();
-      formData.append("resume", input);
-      const { data } = await api.post(`/api/ai/resume-review`, formData, {
-        headers: { Authorization: `Bearer ${await getToken()}` },
-      });
-      if (data.success) setContent(data.content);
-      else toast.error(data.message);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
+    const formData = new FormData();
+    formData.append("resume", input);
+    run(formData);
   };
 
   return (
@@ -78,7 +63,7 @@ const ReviewResume = () => {
         empty="Upload your resume and press Review resume. The notes appear here."
         actions={<CopyButton text={content} />}
       >
-        <Prose>{content}</Prose>
+        <Prose follow={loading}>{content}</Prose>
       </OutputPanel>
     </ToolPage>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eraser, FileText, Hash, Image, Scissors, SquarePen } from "lucide-react";
+import { Eraser, FileText, Hash, Image, Scissors, SquarePen, Target } from "lucide-react";
 import { Protect, useAuth, useUser } from "@clerk/clerk-react";
 import { toast } from "react-hot-toast";
 import CreationItems from "../Components/CreationItems";
@@ -14,6 +14,7 @@ const QUICK = [
   { to: "/ai/remove-background", label: "Remove background", Icon: Eraser },
   { to: "/ai/remove-object", label: "Remove object", Icon: Scissors },
   { to: "/ai/review-resume", label: "Review resume", Icon: FileText },
+  { to: "/ai/resume-match", label: "Match resume to job", Icon: Target },
 ];
 
 const greeting = () => {

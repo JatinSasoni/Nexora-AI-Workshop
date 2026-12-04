@@ -10,6 +10,7 @@ import RemoveObject from "./Pages/RemoveObject";
 import ReviewResume from "./Pages/ReviewResume";
 import Community from "./Pages/Community";
 import Plans from "./Pages/Plans";
+import ResumeMatch from "./Pages/ResumeMatch";
 import { Toaster } from "react-hot-toast";
 import ErrorPage from "./Pages/ErrorPage";
 
@@ -39,6 +40,7 @@ const App = () => {
           <Route path="remove-background" element={<RemoveBackground />} />
           <Route path="remove-object" element={<RemoveObject />} />
           <Route path="review-resume" element={<ReviewResume />} />
+          <Route path="resume-match" element={<ResumeMatch />} />
           <Route path="community" element={<Community />} />
           <Route path="plans" element={<Plans />} />
         </Route>

@@ -85,8 +85,14 @@
 }
 .lp-swap { animation: lp-swap 0.35s var(--ease-out-expo) both; }
 
+@keyframes lp-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-rise, .lp-swap { animation: none; }
+  [class*="lp-shimmer"] { animation: none; }
   .lp * { transition-duration: 0.01ms !important; }
 }
 

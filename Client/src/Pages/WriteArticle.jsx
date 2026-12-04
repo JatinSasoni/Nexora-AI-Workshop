@@ -1,9 +1,6 @@
 import { SquarePen } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
-import { toast } from "react-hot-toast";
-import api from "../../api/axios";
 import {
   ChipGroup,
   CopyButton,
@@ -15,7 +12,7 @@ import {
   TextInput,
   ToolPage,
 } from "../Components/App/ui";
-import { errorMessage } from "../Components/App/errorMessage";
+import { useStreamedText } from "../Components/App/useStreamedText";
 
 const articleLength = [
   { length: 800, text: "Short (500-800 words)", label: "Short (500–800 words)" },
@@ -30,27 +27,12 @@ const WriteArticle = () => {
     articleLength.find((a) => String(a.length) === params.get("length")) || articleLength[0]
   );
   const [input, setInput] = useState(params.get("topic")?.slice(0, 200) || "");
-  const [loading, setLoading] = useState(false);
-  const [content, setContent] = useState("");
-  const { getToken } = useAuth();
+  const { content, loading, run } = useStreamedText("/api/ai/generate-article");
 
-  const onSubmitHandler = async (e) => {
+  const onSubmitHandler = (e) => {
     e.preventDefault();
-    try {
-      setLoading(true);
-      const prompt = `Write an article about ${input} in ${selectedLength.text}`;
-      const { data } = await api.post(
-        `/api/ai/generate-article`,
-        { prompt, length: selectedLength.length },
-        { headers: { Authorization: `Bearer ${await getToken()}` } }
-      );
-      if (data.success) setContent(data.content);
-      else toast.error(data.message || "Something went wrong");
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
+    const prompt = `Write an article about ${input} in ${selectedLength.text}`;
+    run({ prompt, length: selectedLength.length });
   };
 
   return (
@@ -89,7 +71,7 @@ const WriteArticle = () => {
         empty="Enter a topic and press Generate article. Your draft appears here."
         actions={<CopyButton text={content} />}
       >
-        <Prose>{content}</Prose>
+        <Prose follow={loading}>{content}</Prose>
       </OutputPanel>
     </ToolPage>
   );

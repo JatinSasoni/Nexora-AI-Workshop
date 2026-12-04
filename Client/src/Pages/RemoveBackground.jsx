@@ -4,9 +4,10 @@ import api from "../../api/axios";
 import toast from "react-hot-toast";
 import { useAuth } from "@clerk/clerk-react";
 import {
-  DownloadLink,
+  DownloadButton,
   FileDrop,
   Label,
+  GeneratedImage,
   OutputPanel,
   Panel,
   SubmitButton,
@@ -31,6 +32,7 @@ const RemoveBackground = () => {
     e.preventDefault();
     if (!input) return toast.error("Choose an image first.");
     try {
+      setContent("");
       setLoading(true);
       const formData = new FormData();
       formData.append("image", input);
@@ -72,12 +74,20 @@ const RemoveBackground = () => {
         title="Processed image"
         Icon={Eraser}
         loading={loading}
-        hasResult={!!content}
+        hasResult={loading || !!content}
+        busyLabel={null}
         empty="Upload an image and press Remove background. The cut-out appears here."
-        actions={<DownloadLink href={content} />}
+        actions={<DownloadButton url={content} name={`${input?.name?.replace(/\.[^.]+$/, "") || "image"}-no-background`} />}
       >
         <div className="rounded-xl overflow-hidden" style={checker}>
-          <img src={content} alt="Image with the background removed" className="w-full" />
+          <GeneratedImage
+            src={content}
+            alt="Image with the background removed"
+            loading={loading}
+            expectedMs={8000}
+            label="Removing background"
+            className="!bg-transparent"
+          />
         </div>
       </OutputPanel>
     </ToolPage>

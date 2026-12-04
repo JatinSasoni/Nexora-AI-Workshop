@@ -10,6 +10,7 @@ import {
   Users,
   LogOut,
   Sparkles,
+  Target,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -24,6 +25,7 @@ const groups = [
       { to: "/ai/write-article", label: "Write article", Icon: SquarePen },
       { to: "/ai/blog-titles", label: "Blog titles", Icon: Hash },
       { to: "/ai/review-resume", label: "Review resume", Icon: FileText, premium: true },
+      { to: "/ai/resume-match", label: "Match resume to job", Icon: Target, premium: true },
     ],
   },
   {

@@ -6,6 +6,7 @@ const PREMIUM_ADDS = [
   "Remove background",
   "Remove object",
   "Review resume",
+  "Match your resume to any job description",
   "No limit on articles and blog titles",
 ];
 

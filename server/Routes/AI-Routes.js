@@ -7,6 +7,7 @@ import {
   removeImageBackground,
   removeImageObject,
   resumeReview,
+  resumeMatch,
 } from "../Controller/AI-Controller.js";
 import { upload } from "../config/multer.js";
 import { performValidationCheck } from "../middleware/performValidationCheck.js";
@@ -15,6 +16,7 @@ import {
   validateGenerateArticleBody,
   validateGenerateImageRouteBody,
   validateRemoveImageObjectRouteBody,
+  validateResumeMatchBody,
 } from "../validation/AIControllerValidation.js";
 
 const AIrouter = Router();
@@ -56,5 +58,13 @@ AIrouter.post(
   removeImageObject
 );
 AIrouter.post("/resume-review", upload.single("resume"), auth, resumeReview);
+AIrouter.post(
+  "/resume-match",
+  upload.single("resume"),
+  validateResumeMatchBody,
+  performValidationCheck,
+  auth,
+  resumeMatch
+);
 
 export default AIrouter;

@@ -4,9 +4,10 @@ import api from "../../api/axios";
 import toast from "react-hot-toast";
 import { useAuth } from "@clerk/clerk-react";
 import {
-  DownloadLink,
+  DownloadButton,
   FileDrop,
   Label,
+  GeneratedImage,
   OutputPanel,
   Panel,
   SubmitButton,
@@ -29,6 +30,7 @@ const RemoveObject = () => {
       return toast.error("Name one object only, such as “watch”.");
     }
     try {
+      setContent("");
       setLoading(true);
       const formData = new FormData();
       formData.append("image", input);
@@ -82,11 +84,12 @@ const RemoveObject = () => {
         title="Processed image"
         Icon={Scissors}
         loading={loading}
-        hasResult={!!content}
+        hasResult={loading || !!content}
+        busyLabel={null}
         empty="Upload an image, name the object and press Remove object. The result appears here."
-        actions={<DownloadLink href={content} />}
+        actions={<DownloadButton url={content} name={`${input?.name?.replace(/\.[^.]+$/, "") || "image"}-without-${object}`} />}
       >
-        <img src={content} alt={`Image with the ${object} removed`} className="w-full rounded-xl" />
+        <GeneratedImage src={content} alt={`Image with the ${object} removed`} loading={loading} expectedMs={12000} label={`Removing ${object || "object"}`} />
       </OutputPanel>
     </ToolPage>
   );

@@ -5,8 +5,9 @@ import toast from "react-hot-toast";
 import { useAuth } from "@clerk/clerk-react";
 import {
   ChipGroup,
-  DownloadLink,
+  DownloadButton,
   Label,
+  GeneratedImage,
   OutputPanel,
   Panel,
   SubmitButton,
@@ -38,6 +39,7 @@ const GenerateImages = () => {
   const onSubmitHandler = async (e) => {
     e.preventDefault();
     try {
+      setContent("");
       setLoading(true);
       const prompt = `Generate an image of ${input} in the style ${selectedStyle}`;
       const { data } = await api.post(
@@ -90,11 +92,12 @@ const GenerateImages = () => {
         title="Generated image"
         Icon={Image}
         loading={loading}
-        hasResult={!!content}
+        hasResult={loading || !!content}
+        busyLabel={null}
         empty="Describe an image and press Generate image. It appears here."
-        actions={<DownloadLink href={content} />}
+        actions={<DownloadButton url={content} name={input} />}
       >
-        <img src={content} alt={input} className="w-full rounded-xl" />
+        <GeneratedImage src={content} alt={input} loading={loading} expectedMs={14000} label="Generating image" />
       </OutputPanel>
     </ToolPage>
   );

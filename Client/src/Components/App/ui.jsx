@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { Link } from "react-router-dom";
 import { Protect } from "@clerk/clerk-react";
 import { Check, Copy, Download, Sparkles, Upload } from "lucide-react";
+import { downloadImage } from "./download";
 
 /* Shared building blocks for every tool page, in the same dark material as
    the landing page. Each tool keeps its own logic; only the UI lives here. */
@@ -146,14 +147,20 @@ export const Toggle = ({ checked, onChange, children }) => (
   </label>
 );
 
-/** Output panel: empty state, a loading state, or the result with actions. */
-export const OutputPanel = ({ title, Icon, loading, hasResult, empty, actions, children }) => (
+/** Output panel: empty state, waiting skeleton, live streaming text, or the result with actions. */
+export const OutputPanel = ({ title, Icon, loading, hasResult, empty, actions, busyLabel = "Writing…", children }) => (
   <Panel className="min-h-[420px] flex flex-col">
     <div className="flex items-center justify-between gap-3 mb-5">
       <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
       {hasResult && !loading && <div className="flex gap-2">{actions}</div>}
+      {hasResult && loading && busyLabel && (
+        <span className="inline-flex items-center gap-2 text-[13px] text-brand-light" aria-live="polite">
+          <span className="w-1.5 h-1.5 rounded-full bg-brand-light animate-pulse" aria-hidden="true" />
+          {busyLabel}
+        </span>
+      )}
     </div>
-    {loading ? (
+    {loading && !hasResult ? (
       <div className="flex-1 space-y-3" aria-live="polite">
         <span className="sr-only">Generating…</span>
         {[92, 78, 85, 60].map((w) => (
@@ -196,19 +203,48 @@ export const CopyButton = ({ text }) => {
   );
 };
 
-export const DownloadLink = ({ href }) => (
-  <a href={href} target="_blank" rel="noreferrer" download className={actionClass}>
-    <Download className="w-3.5 h-3.5" aria-hidden="true" />
-    Open full size
-  </a>
-);
+/** Saves the image to the device (works for cross-origin Cloudinary URLs). */
+export const DownloadButton = ({ url, name, label = "Download" }) => {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      className={`${actionClass} disabled:opacity-60 disabled:cursor-wait`}
+      onClick={async (e) => {
+        e.stopPropagation();
+        setBusy(true);
+        await downloadImage(url, name);
+        setBusy(false);
+      }}
+    >
+      {busy ? (
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-fg-3 border-t-fg animate-spin" aria-hidden="true" />
+      ) : (
+        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+      )}
+      {busy ? "Saving…" : label}
+    </button>
+  );
+};
 
 /** Markdown styled for the dark theme (replaces the old `reset-tw` hack). */
-export const Prose = ({ children }) => (
-  <div className="md max-h-[560px] overflow-y-auto pr-1">
-    <Markdown>{children}</Markdown>
-  </div>
-);
+export const Prose = ({ children, follow = false }) => {
+  const ref = useRef(null);
+  // While streaming, keep the newest text in view unless the reader scrolled up.
+  useEffect(() => {
+    const el = ref.current;
+    if (!follow || !el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (nearBottom) el.scrollTop = el.scrollHeight;
+  }, [children, follow]);
+
+  return (
+    <div ref={ref} className="md max-h-[560px] overflow-y-auto pr-1">
+      <Markdown>{children}</Markdown>
+    </div>
+  );
+};
 
 /** Shown to free users on premium-only tools, before they hit the paywall. */
 export const UpgradeBanner = () => (
@@ -227,3 +263,74 @@ export const UpgradeBanner = () => (
     </Link>
   </div>
 );
+
+/**
+ * Image output with a ChatGPT-style progress state.
+ * The services don't report real progress, so the percentage is an estimate:
+ * it eases toward 95% over roughly `expectedMs`, holds near the top while the
+ * finished file downloads, and only shows 100% once the image has loaded.
+ */
+export const GeneratedImage = ({ src, alt, loading, expectedMs = 12000, label = "Generating image", className = "" }) => {
+  const [progress, setProgress] = useState(0);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const waiting = loading || (src && loadedSrc !== src);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const started = performance.now();
+    const tau = expectedMs / 3; // ~95% at expectedMs
+    const id = setInterval(() => {
+      const t = performance.now() - started;
+      // Fast at first, slowing down; never passes 95% until the image is ready.
+      setProgress((p) => Math.max(p, Math.min(95, 95 * (1 - Math.exp(-t / tau)))));
+    }, 120);
+    return () => clearInterval(id);
+  }, [waiting, expectedMs]);
+
+  // Reset for each new request.
+  useEffect(() => {
+    if (loading) {
+      setProgress(0);
+      setLoadedSrc(null);
+    }
+  }, [loading]);
+
+  const pct = waiting ? Math.floor(progress) : 100;
+
+  return (
+    <div className={`relative overflow-hidden rounded-xl bg-night aspect-square ${className}`}>
+      {src && (
+        <img
+          src={src}
+          alt={alt}
+          onLoad={() => setLoadedSrc(src)}
+          className={`absolute inset-0 w-full h-full object-contain transition-[filter,opacity,transform] duration-[1200ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            waiting ? "opacity-0 blur-2xl scale-105" : "opacity-100 blur-0 scale-100"
+          }`}
+        />
+      )}
+
+      {waiting && (
+        <div className="absolute inset-0 flex flex-col justify-end p-5" role="status" aria-live="polite">
+          {/* Shimmering placeholder */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 animate-[lp-shimmer_1.8s_ease-in-out_infinite] bg-[length:200%_100%] bg-[linear-gradient(110deg,rgb(255_255_255/0.02)_30%,rgb(142_160_255/0.12)_50%,rgb(255_255_255/0.02)_70%)]"
+          />
+          <div className="relative">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-fg-2">{label}…</span>
+              <span className="font-display text-3xl font-semibold text-fg tabular-nums">{pct}%</span>
+            </div>
+            <div className="mt-3 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-brand-light transition-[width] duration-300 ease-out"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

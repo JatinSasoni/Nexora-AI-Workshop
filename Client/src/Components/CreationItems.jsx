@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { ChevronDown, FileText, Hash, Image } from "lucide-react";
-import { CopyButton, DownloadLink, Prose } from "./App/ui";
+import { ChevronDown, FileText, Hash, Image, Target } from "lucide-react";
+import { CopyButton, DownloadButton, Prose } from "./App/ui";
 
 const TYPES = {
   article: { label: "Article", Icon: FileText },
   "blog-title": { label: "Blog titles", Icon: Hash },
   image: { label: "Image", Icon: Image },
   "resume-review": { label: "Resume review", Icon: FileText },
+  "resume-match": { label: "Job match", Icon: Target },
 };
 
 const CreationItems = ({ item }) => {
@@ -43,7 +44,7 @@ const CreationItems = ({ item }) => {
       {expanded && (
         <div className="px-4 sm:px-5 pb-5 border-t border-hair pt-4">
           <div className="flex justify-end mb-3">
-            {isImage ? <DownloadLink href={item.content} /> : <CopyButton text={item.content} />}
+            {isImage ? <DownloadButton url={item.content} name={item.prompt} /> : <CopyButton text={item.content} />}
           </div>
           {isImage ? (
             <img src={item.content} alt={item.prompt} className="w-full max-w-md rounded-xl" />

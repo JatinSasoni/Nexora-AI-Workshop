@@ -5,6 +5,7 @@ import { Heart, Image, Users } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../api/axios";
 import { errorMessage } from "../Components/App/errorMessage";
+import { DownloadButton } from "../Components/App/ui";
 
 const Community = () => {
   const [creations, setCreations] = useState([]);
@@ -108,6 +109,8 @@ const Community = () => {
                   </div>
                   <div className="mt-3 flex items-start justify-between gap-3">
                     <p className="text-sm text-fg-2 line-clamp-2">{creation.prompt}</p>
+                    <div className="shrink-0 flex items-center gap-1">
+                    <DownloadButton url={creation.content} name={creation.prompt} label="Save" />
                     <button
                       type="button"
                       onClick={() => imageLikeToggle(creation._id)}
@@ -121,6 +124,7 @@ const Community = () => {
                       />
                       {creation.likes.length}
                     </button>
+                    </div>
                   </div>
                 </li>
               );
