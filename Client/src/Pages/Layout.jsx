@@ -1,46 +1,60 @@
 import { useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import Sidebar from "../Components/Sidebar";
 import { useUser, SignIn } from "@clerk/clerk-react";
 
 const Layout = () => {
-  const navigate = useNavigate();
   const [sidebar, setSidebar] = useState(false);
-  const { user } = useUser();
+  const { user, isLoaded } = useUser();
 
-  return user ? (
-    <div className="flex flex-col items-start justify-start h-screen">
-      <nav className="w-full px-8 min-h-14 flex items-center justify-between border-b border-gray-200">
-        <img
-          src="/logo.png"
-          alt="logo"
-          onClick={() => navigate("/")}
-          className="cursor-pointer w-32 sm:w-44"
-        />
-        {sidebar ? (
-          <X
+  if (!isLoaded) {
+    return (
+      <div className="lp h-screen bg-night grid place-items-center">
+        <span className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" aria-label="Loading" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="lp min-h-screen bg-night grid place-items-center p-4">
+        <SignIn />
+      </div>
+    );
+  }
+
+  return (
+    <div className="lp h-screen flex flex-col bg-night text-fg antialiased">
+      <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between border-b border-hair">
+        <Link to="/" aria-label="Nexora home">
+          <img src="/logo.png" alt="Nexora" width="1041" height="183" className="logo-white h-[18px] w-auto" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setSidebar((s) => !s)}
+          aria-label={sidebar ? "Close menu" : "Open menu"}
+          aria-expanded={sidebar}
+          className="md:hidden grid place-items-center w-11 h-11 -mr-2 text-fg cursor-pointer"
+        >
+          {sidebar ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </header>
+
+      <div className="relative flex-1 min-h-0 flex">
+        <Sidebar sidebar={sidebar} setSidebar={setSidebar} />
+        {sidebar && (
+          <button
+            type="button"
+            aria-label="Close menu"
             onClick={() => setSidebar(false)}
-            className="w-6 h-6 text-gray-600 sm:hidden"
-          />
-        ) : (
-          <Menu
-            onClick={() => setSidebar(true)}
-            className="w-6 h-6 text-gray-600 sm:hidden"
+            className="md:hidden absolute inset-0 z-10 bg-black/50"
           />
         )}
-      </nav>
-
-      <div className="flex-1 w-full flex h-[calc(100vh-64px)]">
-        <Sidebar sidebar={sidebar} setSidebar={setSidebar} />
-        <div className="flex-1 bg-[#f4f7fb]">
+        <main className="flex-1 min-w-0">
           <Outlet />
-        </div>
+        </main>
       </div>
-    </div>
-  ) : (
-    <div className="flex items-center justify-center h-screen">
-      <SignIn />
     </div>
   );
 };

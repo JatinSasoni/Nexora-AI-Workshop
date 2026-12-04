@@ -1,98 +1,96 @@
-import { Eraser, Sparkles } from "lucide-react";
+import { Eraser } from "lucide-react";
 import { useState } from "react";
 import api from "../../api/axios";
 import toast from "react-hot-toast";
 import { useAuth } from "@clerk/clerk-react";
+import {
+  DownloadButton,
+  FileDrop,
+  Label,
+  GeneratedImage,
+  OutputPanel,
+  Panel,
+  SubmitButton,
+  ToolPage,
+} from "../Components/App/ui";
+import { errorMessage } from "../Components/App/errorMessage";
+
+// Transparent areas show as a checkerboard so the cut-out is visible.
+const checker = {
+  backgroundImage:
+    "conic-gradient(rgb(255 255 255 / 0.06) 25%, transparent 0 50%, rgb(255 255 255 / 0.06) 0 75%, transparent 0)",
+  backgroundSize: "20px 20px",
+};
 
 const RemoveBackground = () => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(null);
   const [loading, setLoading] = useState(false);
   const [content, setContent] = useState("");
   const { getToken } = useAuth();
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
+    if (!input) return toast.error("Choose an image first.");
     try {
+      setContent("");
       setLoading(true);
       const formData = new FormData();
       formData.append("image", input);
-      const { data } = await api.post(
-        `/api/ai/remove-image-background`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${await getToken()}`,
-          },
-        }
-      );
-      if (data.success) {
-        setContent(data.content);
-      } else {
-        toast.error(data.message);
-      }
+      const { data } = await api.post(`/api/ai/remove-image-background`, formData, {
+        headers: { Authorization: `Bearer ${await getToken()}` },
+      });
+      if (data.success) setContent(data.content);
+      else toast.error(data.message);
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
   };
+
   return (
-    <div className="h-full overflow-y-scroll p-6 flex items-start flex-wrap gap-4 text-slate-700">
-      {/* left col */}
-      <form
-        onSubmit={onSubmitHandler}
-        className="w-full max-w-lg p-4 bg-white rounded-lg border border-gray-200"
-      >
-        <div className="flex items-center gap-3">
-          <Sparkles className="w-6 text-[#ff4938]" />
-          <h1 className="text-xl font-semibold">Background Removal</h1>
-        </div>
-        <p className="mt-6 text-sm font-medium">Upload image</p>
-        <input
-          type="file"
-          onChange={(e) => setInput(e.target.files[0])}
+    <ToolPage
+      premium
+      title="Remove background"
+      description="Get the subject back on a transparent background. Premium plan."
+      Icon={Eraser}
+    >
+      <Panel as="form" onSubmit={onSubmitHandler}>
+        <Label htmlFor="image">Image</Label>
+        <FileDrop
+          id="image"
           accept="image/*"
-          className="w-full p-2 px-3 outline-none text-sm rounded-md border border-gray-300 text-gray-600"
+          file={input}
+          onFile={setInput}
+          hint="JPG, PNG and other image formats"
           required
         />
-        <p className="text-xs text-gray-500 font-light mt-1">
-          Supports JPG, PNG, and other image formats
-        </p>
-        <button
-          disabled={loading}
-          className="w-full flex justify-center items-center gap-2 bg-gradient-to-r from-[#f6ab41] to-[#ff4938] text-white px-4 py-2 mt-6 text-sm rounded-lg cursor-pointer"
-        >
-          {loading ? (
-            <span className="w-4 h-4 my-1 rounded-full border-2 border-t-transparent animate-spin"></span>
-          ) : (
-            <Eraser className="w-6 h-6" />
-          )}
+        <SubmitButton loading={loading} Icon={Eraser} loadingText="Removing background…">
           Remove background
-        </button>
-      </form>
-      {/* right col */}
-      <div className="w-full max-w-lg p-4 bg-white rounded-lg flex flex-col border border-gray-200 min-h-96 max-h-[600px]">
-        <div className="flex items-center gap-3">
-          <Eraser className="w-5 h-5 text-[#ff4938]" />
-          <h1 className="text-xl font-semibold">Processed image</h1>
-        </div>
+        </SubmitButton>
+      </Panel>
 
-        {!content ? (
-          <div className="flex-1 flex justify-center items-center">
-            <div className="text-sm flex flex-col items-center gap-5 text-gray-400">
-              <Eraser className="w-9 h-9" />
-              <p>
-                Upload an Eraser and click "Remove Background" to get started
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-3 h-full">
-            <img src={content} alt="image" className="mt-3 w-full h-full" />
-          </div>
-        )}
-      </div>
-    </div>
+      <OutputPanel
+        title="Processed image"
+        Icon={Eraser}
+        loading={loading}
+        hasResult={loading || !!content}
+        busyLabel={null}
+        empty="Upload an image and press Remove background. The cut-out appears here."
+        actions={<DownloadButton url={content} name={`${input?.name?.replace(/\.[^.]+$/, "") || "image"}-no-background`} />}
+      >
+        <div className="rounded-xl overflow-hidden" style={checker}>
+          <GeneratedImage
+            src={content}
+            alt="Image with the background removed"
+            loading={loading}
+            expectedMs={8000}
+            label="Removing background"
+            className="!bg-transparent"
+          />
+        </div>
+      </OutputPanel>
+    </ToolPage>
   );
 };
 

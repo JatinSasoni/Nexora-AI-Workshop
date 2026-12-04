@@ -13,3 +13,10 @@ export const validateGenerateImageRouteBody = [
 export const validateRemoveImageObjectRouteBody = [
   body("object").notEmpty().withMessage("Object to remove is required"),
 ];
+export const validateResumeMatchBody = [
+  body("jobDescription")
+    .isString()
+    .trim()
+    .isLength({ min: 100, max: 12000 })
+    .withMessage("Paste the job description (at least 100 characters)."),
+];

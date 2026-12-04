@@ -1,10 +1,26 @@
-import React, { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
-import { Protect, useAuth } from "@clerk/clerk-react";
-import CreationItems from "../Components/CreationItems";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Eraser, FileText, Hash, Image, Scissors, SquarePen, Target } from "lucide-react";
+import { Protect, useAuth, useUser } from "@clerk/clerk-react";
 import { toast } from "react-hot-toast";
+import CreationItems from "../Components/CreationItems";
 import api from "../../api/axios";
-import { useUser } from "@clerk/clerk-react";
+import { errorMessage } from "../Components/App/errorMessage";
+
+const QUICK = [
+  { to: "/ai/write-article", label: "Write article", Icon: SquarePen },
+  { to: "/ai/blog-titles", label: "Blog titles", Icon: Hash },
+  { to: "/ai/generate-images", label: "Generate image", Icon: Image },
+  { to: "/ai/remove-background", label: "Remove background", Icon: Eraser },
+  { to: "/ai/remove-object", label: "Remove object", Icon: Scissors },
+  { to: "/ai/review-resume", label: "Review resume", Icon: FileText },
+  { to: "/ai/resume-match", label: "Match resume to job", Icon: Target },
+];
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
 
 const Dashboard = () => {
   const [creations, setCreations] = useState([]);
@@ -12,75 +28,104 @@ const Dashboard = () => {
   const { getToken } = useAuth();
   const { user } = useUser();
 
-  const getDashBoardData = async () => {
+  const getDashBoardData = useCallback(async () => {
     try {
-      const token = await getToken();
-
       const { data } = await api.get("/api/user/get-user-creations", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${await getToken()}` },
       });
       if (data.success) {
-        setCreations(data.creations);
+        // Newest first (the API returns oldest first).
+        setCreations([...data.creations].reverse());
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
-  };
+  }, [getToken]);
 
   useEffect(() => {
-    if (user) {
-      getDashBoardData();
-    }
-  }, [user]);
+    if (user) getDashBoardData();
+  }, [user, getDashBoardData]);
 
   return (
-    <div className="h-full overflow-y-scroll p-6">
-      <div className="flex justify-start gap-4 flex-wrap">
-        {/* Total creations */}
-        <div className="flex justify-between items-center w-72 p-4 px-6 bg-white rounded-xl border border-gray-200">
-          <div className="text-slate-600">
-            <p className="text-sm">Total Creations</p>{" "}
-            <h2 className="font-semibold text-xl">{creations?.length}</h2>
-          </div>
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#3588f2] to-[#0bb0d7] text-white flex justify-center items-center">
-            <Sparkles className="w-5 text-white" />
-          </div>
-        </div>
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 py-8 sm:py-10">
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold text-fg tracking-[-0.035em]">
+          {greeting()}, {user?.firstName || "there"}
+        </h1>
+        <p className="mt-2 text-fg-2">What do you want to make today?</p>
 
-        {/* Active Plan Card */}
-        <div className="flex justify-between items-center w-72 p-4 bg-white rounded-xl border border-gray-200">
-          <div className="text-slate-600">
-            <p className="text-sm">Active plan</p>{" "}
-            <h2 className="font-semibold text-xl">
-              <Protect plan="premium" fallback="Free">
-                Premium
+        <dl className="mt-8 grid grid-cols-2 gap-px rounded-2xl overflow-hidden bg-hair max-w-xl">
+          <div className="bg-night-2 px-5 py-5">
+            <dt className="text-[13px] text-fg-3">Total creations</dt>
+            <dd className="mt-1 font-display text-3xl font-semibold text-fg">{loading ? "–" : creations.length}</dd>
+          </div>
+          <div className="bg-night-2 px-5 py-5">
+            <dt className="flex items-center justify-between gap-3 text-[13px] text-fg-3">
+              Plan
+              <Protect
+                plan="premium"
+                fallback={
+                  <Link to="/ai/plans" className="text-brand-light font-medium hover:underline underline-offset-4">
+                    Upgrade
+                  </Link>
+                }
+              >
+                {null}
               </Protect>
-            </h2>
+            </dt>
+            <dd className="mt-1 font-display text-3xl font-semibold text-fg">
+              <Protect plan="premium" fallback="Free">Premium</Protect>
+            </dd>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#ff61c5] to-[#9e53ee] text-white flex justify-center items-center">
-            <Sparkles className="w-5 text-white" />
-          </div>
-        </div>
-      </div>
+        </dl>
 
-      {loading ? (
-        <div className="flex justify-center items-center h-3/4 ">
-          <div className="animate-spin rounded-full h-11 w-11 border-3 border-purple-500 border-t-transparent"></div>
-        </div>
-      ) : (
-        <div className="space-y-3 ">
-          <p className="mt-7 mb-4">Recent Creations</p>
-          {creations?.map((item, index) => (
-            <CreationItems key={item.id || index} item={item} />
+        <h2 className="mt-12 text-sm font-medium text-fg">Start something new</h2>
+        <ul className="mt-3 grid grid-cols-2 md:grid-cols-3 gap-3">
+          {QUICK.map(({ to, label, Icon }) => (
+            <li key={to}>
+              <Link
+                to={to}
+                className="lp-raised group flex items-center gap-3 rounded-xl px-4 min-h-14 text-sm text-fg-2 hover:text-fg hover:bg-night-3 transition-colors"
+              >
+                <Icon className="w-4 h-4 text-fg-3 group-hover:text-brand-light transition-colors" aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
           ))}
-        </div>
-      )}
+        </ul>
+
+        <h2 className="mt-12 text-sm font-medium text-fg">Recent creations</h2>
+        {loading ? (
+          <div className="mt-3 space-y-3" aria-live="polite">
+            <span className="sr-only">Loading your creations…</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-[68px] rounded-xl bg-white/[0.04] animate-pulse" />
+            ))}
+          </div>
+        ) : creations.length === 0 ? (
+          <div className="mt-3 lp-raised rounded-2xl px-6 py-12 text-center">
+            <p className="text-fg">Nothing here yet.</p>
+            <p className="mt-1 text-sm text-fg-2">Everything you generate is saved here with its prompt.</p>
+            <Link
+              to="/ai/write-article"
+              className="mt-6 inline-flex items-center gap-2 min-h-11 px-5 rounded-xl bg-fg text-night text-sm font-medium hover:bg-white transition"
+            >
+              <SquarePen className="w-4 h-4" aria-hidden="true" />
+              Write your first article
+            </Link>
+          </div>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {creations.map((item) => (
+              <CreationItems key={item._id || item.id} item={item} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 };
