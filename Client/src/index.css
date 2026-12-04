@@ -7,6 +7,87 @@
 
 @theme {
   --color-primary: #5044e5;
+
+  /* Landing page tokens (brand blue sampled from the Nexora wordmark) */
+  --color-canvas: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #0a1230;
+  --color-ink-2: #4a5168;
+  --color-line: #e2e5eb;
+  --color-brand: #2141ff;
+  --color-brand-deep: #1630d6;
+  --color-brand-soft: #e8ecff;
+  /* Page (dark, premium) — product fragments keep the light tokens above */
+  --color-night: #05070f;
+  --color-night-2: #0a0e1c;
+  --color-night-3: #10162a;
+  --color-fg: #f4f6ff;
+  --color-fg-2: #a2aac6;
+  --color-fg-3: #8189a8;
+  --color-hair: rgb(255 255 255 / 0.08);
+  --color-hair-2: rgb(255 255 255 / 0.14);
+  --color-brand-light: #8ea0ff;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The landing page uses its own two faces; the app keeps Poppins. */
+.lp,
+.lp * {
+  font-family: var(--font-text);
+}
+.lp .font-display {
+  font-family: var(--font-display);
+}
+/* Fine film grain over the whole page: the material that makes dark read as premium. */
+.lp {
+  position: relative;
+  isolation: isolate;
+  color-scheme: dark;
+}
+.lp::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* A raised surface: hairline border with a lighter top edge. */
+.lp-raised {
+  background: var(--color-night-2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px var(--color-hair);
+}
+.lp .logo-white {
+  filter: brightness(0) invert(1);
+}
+.lp :focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Hero load: text first, then the product window rises into place. */
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-rise { animation: lp-rise 0.9s var(--ease-out-expo) both; }
+.lp-rise-1 { animation-delay: 0.06s; }
+.lp-rise-2 { animation-delay: 0.14s; }
+.lp-rise-3 { animation-delay: 0.3s; }
+
+@keyframes lp-swap {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-swap { animation: lp-swap 0.35s var(--ease-out-expo) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-rise, .lp-swap { animation: none; }
+  .lp * { transition-duration: 0.01ms !important; }
 }
 
 /* Reset tailwind for markdown  */
@@ -19,3 +100,34 @@
 .cl-drawerRoot {
   z-index: 10;
 }
+
+/* Generated text (articles, titles, resume reviews) on the dark theme. */
+.md { color: var(--color-fg-2); font-size: 15px; line-height: 1.7; }
+.md > * + * { margin-top: 0.9em; }
+.md h1, .md h2, .md h3, .md h4 {
+  color: var(--color-fg);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 1.4em;
+}
+.md > :first-child { margin-top: 0; }
+.md h1 { font-size: 1.6rem; }
+.md h2 { font-size: 1.3rem; }
+.md h3, .md h4 { font-size: 1.1rem; }
+.md strong { color: var(--color-fg); font-weight: 600; }
+.md ul, .md ol { padding-left: 1.3em; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li + li { margin-top: 0.35em; }
+.md li::marker { color: var(--color-fg-3); }
+.md a { color: var(--color-brand-light); text-decoration: underline; text-underline-offset: 3px; }
+.md code { background: rgb(255 255 255 / 0.06); padding: 0.1em 0.35em; border-radius: 6px; font-size: 0.9em; }
+.md blockquote { border-left: 2px solid var(--color-hair-2); padding-left: 1em; }
+.md hr { border-color: var(--color-hair); }
+
+/* Thin, quiet scrollbars inside the app. */
+.lp ::-webkit-scrollbar { width: 10px; height: 10px; }
+.lp ::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.1); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+.lp ::-webkit-scrollbar-track { background: transparent; }

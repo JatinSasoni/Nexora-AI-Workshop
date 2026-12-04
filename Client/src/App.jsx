@@ -9,13 +9,26 @@ import RemoveBackground from "./Pages/RemoveBackground";
 import RemoveObject from "./Pages/RemoveObject";
 import ReviewResume from "./Pages/ReviewResume";
 import Community from "./Pages/Community";
+import Plans from "./Pages/Plans";
 import { Toaster } from "react-hot-toast";
 import ErrorPage from "./Pages/ErrorPage";
 
 const App = () => {
   return (
     <div>
-      <Toaster />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: "#10162a",
+            color: "#f4f6ff",
+            border: "1px solid rgb(255 255 255 / 0.14)",
+            borderRadius: "12px",
+            fontFamily: "Geist, system-ui, sans-serif",
+            fontSize: "14px",
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/ai" element={<Layout />} errorElement={<ErrorPage />}>
@@ -27,6 +40,7 @@ const App = () => {
           <Route path="remove-object" element={<RemoveObject />} />
           <Route path="review-resume" element={<ReviewResume />} />
           <Route path="community" element={<Community />} />
+          <Route path="plans" element={<Plans />} />
         </Route>
         <Route path="*" element={<ErrorPage />} />
       </Routes>

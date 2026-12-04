@@ -1,99 +1,133 @@
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth, useUser } from "@clerk/clerk-react";
-import { Heart } from "lucide-react";
+import { Heart, Image, Users } from "lucide-react";
 import { toast } from "react-hot-toast";
 import api from "../../api/axios";
+import { errorMessage } from "../Components/App/errorMessage";
 
 const Community = () => {
   const [creations, setCreations] = useState([]);
-  const { user } = useUser();
   const [loading, setLoading] = useState(true);
+  const { user } = useUser();
   const { getToken } = useAuth();
 
-  const fetchCreations = async () => {
+  const fetchCreations = useCallback(async () => {
     try {
       const { data } = await api.get("/api/user/get-published-creation", {
-        headers: {
-          Authorization: `Bearer ${await getToken()}`,
-        },
+        headers: { Authorization: `Bearer ${await getToken()}` },
       });
-      if (data.success) {
-        setCreations(data.publishedCreations);
-      } else {
-        toast.error(data.message);
-      }
+      if (data.success) setCreations([...data.publishedCreations].reverse());
+      else toast.error(data.message);
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
-  };
+  }, [getToken]);
 
   useEffect(() => {
-    if (user) {
-      fetchCreations();
-    }
-  }, [user]);
+    if (user) fetchCreations();
+  }, [user, fetchCreations]);
 
   const imageLikeToggle = async (id) => {
+    // Update the heart immediately; roll back if the server disagrees.
+    const before = creations;
+    setCreations((list) =>
+      list.map((c) =>
+        c._id === id
+          ? {
+              ...c,
+              likes: c.likes.includes(user.id) ? c.likes.filter((u) => u !== user.id) : [...c.likes, user.id],
+            }
+          : c
+      )
+    );
     try {
       const { data } = await api.post(
         "/api/user/toggle-like-creation",
         { id },
-        {
-          headers: {
-            Authorization: `Bearer ${await getToken()}`,
-          },
-        }
+        { headers: { Authorization: `Bearer ${await getToken()}` } }
       );
-
-      if (data.success) {
-        toast.success(data.message);
-        await fetchCreations();
-      } else {
+      if (!data.success) {
+        setCreations(before);
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.response.data.message);
+      setCreations(before);
+      toast.error(errorMessage(error));
     }
   };
 
-  return !loading ? (
-    <div className="flex-1 h-full flex flex-col gap-4 p-6">
-      Creations
-      <div className="bg-white h-full w-full rounded-xl overflow-y-scroll">
-        {creations?.map((creation, index) => (
-          <div
-            key={index}
-            className="relative group inline-block pl-3 pt-3 w-full sm:max-w-1/2 lg:max-w-1/3"
-          >
-            <img
-              src={creation.content}
-              alt=""
-              className="w-full h-full object-cover rounded-lg"
-            />
-
-            <div className="absolute bottom-0 top-0 right-0 left-3 flex gap-2 items-end justify-end group-hover:justify-between p-3 group-hover:bg-gradient-to-b from-transparent to-black/80 text-white rounded-lg">
-              <p>{creation.prompt}</p>
-              <div className="flex gap-1 items-center">
-                <p>{creation.likes.length}</p>
-                <Heart
-                  onClick={() => imageLikeToggle(creation._id)}
-                  className={`min-w-5 h-5 hover:scale-110 cursor-pointer ${
-                    creation.likes.includes(user.id)
-                      ? "fill-red-500 text-red-600"
-                      : "text-white"
-                  }`}
-                />
-              </div>
-            </div>
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 py-8 sm:py-10">
+        <header className="flex items-start gap-4">
+          <span className="lp-raised grid place-items-center w-11 h-11 rounded-xl shrink-0">
+            <Users className="w-5 h-5 text-brand-light" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-fg tracking-[-0.03em]">Community</h1>
+            <p className="mt-1 text-fg-2">Images members chose to publish. Like the ones you enjoy.</p>
           </div>
-        ))}
+        </header>
+
+        {loading ? (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="aspect-square rounded-2xl bg-white/[0.04] animate-pulse" />
+            ))}
+          </div>
+        ) : creations.length === 0 ? (
+          <div className="mt-8 lp-raised rounded-2xl px-6 py-12 text-center">
+            <p className="text-fg">No public images yet.</p>
+            <p className="mt-1 text-sm text-fg-2">
+              Turn on “Make this image public” when you generate one and it appears here.
+            </p>
+            <Link
+              to="/ai/generate-images"
+              className="mt-6 inline-flex items-center gap-2 min-h-11 px-5 rounded-xl bg-fg text-night text-sm font-medium hover:bg-white transition"
+            >
+              <Image className="w-4 h-4" aria-hidden="true" />
+              Generate an image
+            </Link>
+          </div>
+        ) : (
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {creations.map((creation) => {
+              const liked = creation.likes.includes(user.id);
+              return (
+                <li key={creation._id} className="group">
+                  <div className="overflow-hidden rounded-2xl ring-1 ring-hair">
+                    <img
+                      src={creation.content}
+                      alt={creation.prompt}
+                      loading="lazy"
+                      className="w-full aspect-square object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="mt-3 flex items-start justify-between gap-3">
+                    <p className="text-sm text-fg-2 line-clamp-2">{creation.prompt}</p>
+                    <button
+                      type="button"
+                      onClick={() => imageLikeToggle(creation._id)}
+                      aria-pressed={liked}
+                      aria-label={liked ? "Unlike" : "Like"}
+                      className="shrink-0 inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-lg text-sm text-fg-2 hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <Heart
+                        className={`w-4 h-4 transition-transform active:scale-125 ${liked ? "fill-red-500 text-red-500" : ""}`}
+                        aria-hidden="true"
+                      />
+                      {creation.likes.length}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-    </div>
-  ) : (
-    <div className="flex justify-center items-center h-full">
-      <span className="w-10 h-10 my-1 rounded-full border-3 border-primary border-t-transparent animate-spin"></span>
     </div>
   );
 };
